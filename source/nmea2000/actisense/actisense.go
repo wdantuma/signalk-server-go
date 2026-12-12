@@ -27,7 +27,7 @@ func (cd *canDumpSource) Label() string {
 	return cd.label
 }
 
-func (cd *canDumpSource) Start() {
+func (cd *canDumpSource) Start() error {
 	cd.running = true
 	go func() {
 		for {
@@ -48,7 +48,7 @@ func (cd *canDumpSource) Start() {
 		//canSource.file.Close()
 		//close(canSource.Source)
 	}()
-
+	return nil
 }
 
 func (cd *canDumpSource) Stop() {

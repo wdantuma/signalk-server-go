@@ -44,8 +44,8 @@ func (c *nmea0183ToSignalk) Convert(label string, sentenceSource <-chan nmea.Sen
 		for {
 			sentence, ok := <-sentenceSource
 			if ok {
-				if sentence.DataType() == "MWV" {
-					log.Printf("Break")
+				if sentence.TalkerID() == "AI" && sentence.DataType() == "ALR" {
+					log.Printf(sentence.DataType())
 				}
 				sentenceConverter, ok := c.getSentenceConverter(sentence)
 				if ok {
@@ -55,7 +55,7 @@ func (c *nmea0183ToSignalk) Convert(label string, sentenceSource <-chan nmea.Sen
 					}
 				} else {
 					if c.state.GetDebug() {
-						log.Printf("Sentence:%s:%s\n", sentence.TalkerID(), sentence.DataType())
+						// log.Printf("Sentence:%s:%s\n", sentence.TalkerID(), sentence.DataType())
 					}
 				}
 			} else {

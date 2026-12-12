@@ -29,7 +29,7 @@ func (cd *canSource) Label() string {
 	return cd.label
 }
 
-func (cd *canSource) Start() {
+func (cd *canSource) Start() error {
 	cd.running = true
 	go func() {
 		recv := socketcan.NewReceiver(cd.connection)
@@ -38,6 +38,7 @@ func (cd *canSource) Start() {
 			cd.rawSource <- frame
 		}
 	}()
+	return nil
 }
 
 func (cd *canSource) Stop() {

@@ -41,7 +41,7 @@ func (cd *udpSource) Source() <-chan signalk.DeltaJson {
 	return cd.source
 }
 
-func (fs *udpSource) Start() {
+func (fs *udpSource) Start() error {
 	fs.running = true
 	go func() {
 
@@ -62,6 +62,7 @@ func (fs *udpSource) Start() {
 			}
 		}
 	}()
+	return nil
 }
 
 func (fs *udpSource) Stop() {

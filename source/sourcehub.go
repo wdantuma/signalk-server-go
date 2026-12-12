@@ -73,7 +73,9 @@ func (sh *Sourcehub) startInternal() <-chan signalk.DeltaJson {
 		sh.started = true
 		// start inputs
 		for _, input := range sh.inputs {
-			input.Start()
+			if err := input.Start(); err != nil {
+				panic(err)
+			}
 		}
 	}
 	return sh.output

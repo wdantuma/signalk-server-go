@@ -16,6 +16,7 @@ import (
 	"github.com/wdantuma/signalk-server-go/converter/nmea2000"
 	"github.com/wdantuma/signalk-server-go/signalkserver"
 	"github.com/wdantuma/signalk-server-go/source"
+	"github.com/wdantuma/signalk-server-go/source/ble"
 	"github.com/wdantuma/signalk-server-go/source/nmea0183/udp"
 	"github.com/wdantuma/signalk-server-go/source/nmea2000/can"
 )
@@ -63,6 +64,8 @@ func main() {
 	flag.Var(&canSources, "can", "Source Can device")
 	var udpSources arrayFlag
 	flag.Var(&udpSources, "udp", "Source Udp device")
+	var bleSources arrayFlag
+	flag.Var(&bleSources, "ble", "Source Ble device")
 
 	flag.Parse()
 
@@ -144,6 +147,17 @@ func main() {
 				log.Fatal(err)
 			} else {
 				signalkServer.AddSource(udpSource)
+			}
+		}
+	}
+
+	if len(bleSources) > 0 {
+		for _, s := range bleSources {
+			bleSource, err := ble.NewBleSource(s, signalkServer)
+			if err != nil {
+				log.Fatal(err)
+			} else {
+				signalkServer.AddSource(bleSource)
 			}
 		}
 	}

@@ -46,7 +46,7 @@ func (cd *pcapSource) Label() string {
 	return cd.label
 }
 
-func (p *pcapSource) Start() {
+func (p *pcapSource) Start() error {
 	p.running = true
 	go func() {
 		if p.loop {
@@ -58,6 +58,7 @@ func (p *pcapSource) Start() {
 		}
 		p.Stop()
 	}()
+	return nil
 }
 
 func (p *pcapSource) Stop() {
