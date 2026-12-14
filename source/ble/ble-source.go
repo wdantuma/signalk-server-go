@@ -82,9 +82,9 @@ func (fs *bleSource) Start() error {
 
 							delta := fs.getDelta(fs.Label())
 							meta := signalk.DeltaJsonUpdatesElemMetaElem{}
-							meta.Path = "design.keel.angle"
+							meta.Path = "design.keel.lift"
 							val := signalk.DeltaJsonUpdatesElemValuesElem{}
-							val.Path = "design.keel.angle"
+							val.Path = "design.keel.lift"
 							val.Value = n
 							delta.Updates[len(delta.Updates)-1].Meta = append(delta.Updates[len(delta.Updates)-1].Meta, meta)
 							delta.Updates[len(delta.Updates)-1].Values = append(delta.Updates[len(delta.Updates)-1].Values, val)
