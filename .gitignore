@@ -19,9 +19,7 @@
 
 # Go workspace file
 go.work
-static/@signalk/freeboard-sk
-static/@signalk/instrumentpanel
-static/charts
+static/
 /build
 /charts
 
