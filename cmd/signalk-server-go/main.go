@@ -170,7 +170,7 @@ func main() {
 		fs := http.FileServer(http.Dir(*staticPath))
 		router.PathPrefix("/@signalk").Handler(fs)
 		router.PathPrefix("/@mxtommy").Handler(fs)
-		router.Handle("/", http.RedirectHandler("/@signalk/freeboard-sk", http.StatusSeeOther))
+		router.Handle("/", http.RedirectHandler("/@mxtommy/kip", http.StatusSeeOther))
 	}
 
 	if *chartsPath != "" {
