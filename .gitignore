@@ -22,5 +22,8 @@ go.work
 static/
 /build
 /charts
+/samples
+.vscode
 
 __debug_bin
+

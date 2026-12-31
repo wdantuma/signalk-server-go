@@ -1,7 +1,6 @@
 package pcap
 
 import (
-	"fmt"
 	"log"
 	"path"
 	"time"
@@ -19,7 +18,7 @@ import (
 type pcapSource struct {
 	rawSource chan nmea.Sentence
 	source    <-chan signalk.DeltaJson
-	handle    *pcap.Handle
+	file      string
 	label     string
 	running   bool
 	loop      bool
@@ -30,10 +29,12 @@ func NewPcapSource(file string, converter nmea0183.Nmea0183ToSignalk) (base.Delt
 	if handle, err := pcap.OpenOffline(file); err != nil {
 		return nil, err
 	} else {
-		pcapSource.handle = handle
+		defer handle.Close()
+		pcapSource.file = file
 		pcapSource.label = path.Base(file)
 		pcapSource.rawSource = make(chan nmea.Sentence)
 		pcapSource.source = converter.Convert(pcapSource.label, pcapSource.rawSource)
+		pcapSource.loop = true
 		return &pcapSource, nil
 	}
 }
@@ -67,10 +68,11 @@ func (p *pcapSource) Stop() {
 
 func (p *pcapSource) processFile() {
 	n := 0
-	packetSource := gopacket.NewPacketSource(p.handle, p.handle.LinkType())
+	handle, _ := pcap.OpenOffline(p.file)
+	defer handle.Close()
+	packetSource := gopacket.NewPacketSource(handle, handle.LinkType())
 	defragger := ip4defrag.NewIPv4Defragmenter()
 	var prevTimestamp time.Time = time.Time{}
-	var startTimestamp = time.Now()
 	for packet := range packetSource.Packets() {
 		n++
 		ip4Layer := packet.Layer(layers.LayerTypeIPv4)
@@ -104,8 +106,6 @@ func (p *pcapSource) processFile() {
 		}
 		p.handlePacket(packet)
 	}
-	totalDuration := time.Since(startTimestamp)
-	fmt.Printf("Processed :%d packets in %s\n", n, totalDuration)
 }
 
 func (p *pcapSource) handlePacket(packet gopacket.Packet) {

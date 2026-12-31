@@ -44,7 +44,7 @@ func (c *nmea0183ToSignalk) Convert(label string, sentenceSource <-chan nmea.Sen
 		for {
 			sentence, ok := <-sentenceSource
 			if ok {
-				if sentence.TalkerID() == "AI" && sentence.DataType() == "ALR" {
+				if sentence.TalkerID() == "AI" {
 					log.Printf(sentence.DataType())
 				}
 				sentenceConverter, ok := c.getSentenceConverter(sentence)
