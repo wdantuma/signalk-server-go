@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gorilla/mux"
+	"github.com/wdantuma/signalk-server-go/derived"
 	"github.com/wdantuma/signalk-server-go/resources/charts"
 	"github.com/wdantuma/signalk-server-go/source"
 	"github.com/wdantuma/signalk-server-go/source/base"
@@ -153,7 +154,7 @@ func (server *signalkServer) SetupServer(ctx context.Context, hostname string, r
 	hub := server.sourcehub.Start()
 	valueStore := store.NewMemoryStore()
 	server.store = valueStore
-	stored := valueStore.Store(hub)
+	stored := valueStore.Store(derived.NewTrueWind(server).Derive(hub))
 
 	go func() {
 		for delta := range stored {
