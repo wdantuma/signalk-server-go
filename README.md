@@ -28,6 +28,12 @@ $ make buildarm
 ```
 For a ARMv6 target
 
+or
+```
+$ make buildarm64
+```
+For a 64-bit ARM target, e.g. a Raspberry Pi with a 64-bit OS
+
 Run the server
 ```
 $ ./build/signalk-server-go --file-source samples/nemo-n2k.txt

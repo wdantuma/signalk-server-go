@@ -20,6 +20,9 @@ build: build/${BINARY_NAME}
 buildarm:
 	GOARCH=arm GOOS=linux go build -o build/${BINARY_NAME}-arm -ldflags="-X 'github.com/wdantuma/signalk-server-go/signalkserver.Version=${VERSION}'" ./cmd/signalk-server-go
 
+buildarm64:
+	GOARCH=arm64 GOOS=linux go build -o build/${BINARY_NAME}-arm64 -ldflags="-X 'github.com/wdantuma/signalk-server-go/signalkserver.Version=${VERSION}'" ./cmd/signalk-server-go
+
 run: build
 	./build/${BINARY_NAME} --port 3000 --mmsi 244810236 --file-source  samples/nemo-n2k.txt
 
