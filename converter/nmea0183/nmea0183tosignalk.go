@@ -1,8 +1,6 @@
 package nmea0183
 
 import (
-	"log"
-
 	"github.com/adrianmo/go-nmea"
 	"github.com/wdantuma/signalk-server-go/converter/nmea0183/sentence"
 	"github.com/wdantuma/signalk-server-go/signalk"
@@ -20,8 +18,51 @@ type Nmea0183ToSignalk interface {
 
 func NewNmea0183ToSignalk(state state.ServerState) (*nmea0183ToSignalk, error) {
 	c := nmea0183ToSignalk{state: state, sentence: make(map[string]*sentence.SentenceBase)}
+	c.addSentence(sentence.NewAPB())
+	c.addSentence(sentence.NewBOD())
+	c.addSentence(sentence.NewBWC())
+	c.addSentence(sentence.NewBWR())
+	c.addSentence(sentence.NewDBK())
+	c.addSentence(sentence.NewDBS())
 	c.addSentence(sentence.NewDBT())
+	c.addSentence(sentence.NewDPT())
+	c.addSentence(sentence.NewGGA())
+	c.addSentence(sentence.NewGLL())
+	c.addSentence(sentence.NewGNS())
+	c.addSentence(sentence.NewGSV())
+	c.addSentence(sentence.NewHDG())
+	c.addSentence(sentence.NewHDM())
+	c.addSentence(sentence.NewHDT())
+	c.addSentence(sentence.NewHSC())
+	c.addSentence(sentence.NewMDA())
+	c.addSentence(sentence.NewMTA())
+	c.addSentence(sentence.NewMTW())
+	c.addSentence(sentence.NewMWD())
 	c.addSentence(sentence.NewMWV())
+	c.addSentence(sentence.NewRMB())
+	c.addSentence(sentence.NewRMC())
+	c.addSentence(sentence.NewROT())
+	c.addSentence(sentence.NewRPM())
+	c.addSentence(sentence.NewRSA())
+	c.addSentence(sentence.NewTHS())
+	c.addSentence(sentence.NewVDM())
+	c.addSentence(sentence.NewVDO())
+	c.addSentence(sentence.NewVDR())
+	c.addSentence(sentence.NewVHW())
+	c.addSentence(sentence.NewVLW())
+	c.addSentence(sentence.NewVPW())
+	c.addSentence(sentence.NewVTG())
+	c.addSentence(sentence.NewVWR())
+	c.addSentence(sentence.NewVWT())
+	c.addSentence(sentence.NewXTE())
+	c.addSentence(sentence.NewZDA())
+	dscPositions := sentence.NewDscPositions()
+	c.addSentence(sentence.NewDSC(dscPositions))
+	c.addSentence(sentence.NewDSE(dscPositions))
+	c.addSentence(sentence.NewALK())
+	c.addSentence(sentence.NewPSMDST())
+	c.addSentence(sentence.NewPBVE())
+	c.addSentence(sentence.NewPNKEP())
 	return &c, nil
 }
 
@@ -44,9 +85,6 @@ func (c *nmea0183ToSignalk) Convert(label string, sentenceSource <-chan nmea.Sen
 		for {
 			sentence, ok := <-sentenceSource
 			if ok {
-				if sentence.TalkerID() == "AI" {
-					log.Printf(sentence.DataType())
-				}
 				sentenceConverter, ok := c.getSentenceConverter(sentence)
 				if ok {
 					delta, convertOk := sentenceConverter.Convert(sentence, label)

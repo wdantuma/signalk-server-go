@@ -7,6 +7,7 @@ import (
 	"github.com/wdantuma/signalk-server-go/converter/nmea0183"
 	"github.com/wdantuma/signalk-server-go/signalk"
 	"github.com/wdantuma/signalk-server-go/source/base"
+	nmea0183source "github.com/wdantuma/signalk-server-go/source/nmea0183"
 )
 
 const (
@@ -55,7 +56,7 @@ func (fs *udpSource) Start() error {
 		for fs.running {
 			n, _, _ := l.ReadFromUDP(buf)
 			if fs.running {
-				sentence, err := nmea.Parse(string(buf[:n]))
+				sentence, err := nmea0183source.Parse(string(buf[:n]))
 				if err == nil {
 					fs.rawSource <- sentence
 				}

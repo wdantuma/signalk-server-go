@@ -3,14 +3,15 @@ package sentence
 import "github.com/wdantuma/signalk-server-go/converter/base"
 
 func NewDBT() *SentenceBase {
-	pgn := NewSentenceBase("DBT")
+	s := NewSentenceBase("DBT")
 
-	pgn.Fields = append(pgn.Fields,
+	s.Fields = append(s.Fields,
 		base.Field{
 			Node:   "environment.depth.belowTransducer",
-			Source: "DepthMeters",
+			Filter: containsAny("DepthMeters", "DepthFeet", "DepthFathoms"),
+			Value:  depthValue,
 		},
 	)
 
-	return pgn
+	return s
 }

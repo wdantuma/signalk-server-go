@@ -2,6 +2,7 @@ package sentence
 
 import (
 	"log"
+	"math"
 	"reflect"
 	"time"
 
@@ -16,6 +17,10 @@ type SentenceBase struct {
 	Sentence string
 	Fields   []base.Field
 	State    state.ServerState
+	// Decode is optional. It can add fields that go-nmea does not provide and
+	// returns false when there is nothing to convert, for example for a void
+	// sentence or an incomplete multi sentence message.
+	Decode func(sentence nmea.Sentence, source string, fields base.InputFields) bool
 }
 
 func NewSentenceBase(sentence string) *SentenceBase {
@@ -46,7 +51,13 @@ func (baseSentence *SentenceBase) Convert(sentence nmea.Sentence, source string)
 
 	r := reflect.ValueOf(sentence)
 	for i := 0; i < r.NumField(); i++ {
-		fields[r.Type().Field(i).Name] = r.Field(i).Interface()
+		value := r.Field(i).Interface()
+		if isAvailable(value) {
+			fields[r.Type().Field(i).Name] = value
+		}
+	}
+	if baseSentence.Decode != nil && !baseSentence.Decode(sentence, source, fields) {
+		return delta, false
 	}
 	var include bool = false
 	for _, field := range baseSentence.Fields {
@@ -57,7 +68,10 @@ func (baseSentence *SentenceBase) Convert(sentence nmea.Sentence, source string)
 			delta.Context = field.Context(fields)
 		} else {
 			val.Path = field.Node
-			meta.Path = field.Node
+			if field.NodeFunc != nil {
+				val.Path = field.NodeFunc(fields)
+			}
+			meta.Path = val.Path
 			if field.Source != "" {
 				value, ok := fields[field.Source]
 				if !ok {
@@ -90,11 +104,50 @@ func (baseSentence *SentenceBase) Init(state state.ServerState) bool {
 	return true
 }
 
+// isAvailable returns false for the values an empty field is parsed to, see
+// source/nmea0183/parser.go
+func isAvailable(value interface{}) bool {
+	switch v := value.(type) {
+	case float64:
+		return !math.IsNaN(v)
+	case int64:
+		return v != math.MaxInt64
+	case string:
+		return v != ""
+	case []string:
+		return len(v) > 0
+	case nmea.Time:
+		return v.Valid
+	case nmea.Date:
+		return v.Valid
+	default:
+		return true
+	}
+}
+
 func Float64Value(value interface{}) float64 {
 	switch v := value.(type) {
 	case float64:
 		return v
 	default:
 		return 0
+	}
+}
+
+func Int64Value(value interface{}) int64 {
+	switch v := value.(type) {
+	case int64:
+		return v
+	default:
+		return 0
+	}
+}
+
+func StringValue(value interface{}) string {
+	switch v := value.(type) {
+	case string:
+		return v
+	default:
+		return ""
 	}
 }

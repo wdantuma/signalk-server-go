@@ -13,6 +13,7 @@ import (
 	"github.com/wdantuma/signalk-server-go/converter/nmea0183"
 	"github.com/wdantuma/signalk-server-go/signalk"
 	"github.com/wdantuma/signalk-server-go/source/base"
+	nmea0183source "github.com/wdantuma/signalk-server-go/source/nmea0183"
 )
 
 type pcapSource struct {
@@ -117,7 +118,7 @@ func (p *pcapSource) handlePacket(packet gopacket.Packet) {
 		dstPort := udpLayer.(*layers.UDP).DstPort
 
 		if dstPort == 10110 {
-			sentence, err := nmea.Parse(string(udpLayer.LayerPayload()))
+			sentence, err := nmea0183source.Parse(string(udpLayer.LayerPayload()))
 			if err == nil {
 				p.rawSource <- sentence
 			}
