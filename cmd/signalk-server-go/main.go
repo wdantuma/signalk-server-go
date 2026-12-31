@@ -14,6 +14,7 @@ import (
 	"github.com/wdantuma/signalk-server-go/canboat"
 	"github.com/wdantuma/signalk-server-go/converter/nmea0183"
 	"github.com/wdantuma/signalk-server-go/converter/nmea2000"
+	"github.com/wdantuma/signalk-server-go/radar"
 	"github.com/wdantuma/signalk-server-go/signalkserver"
 	"github.com/wdantuma/signalk-server-go/source"
 	"github.com/wdantuma/signalk-server-go/source/ble"
@@ -58,6 +59,8 @@ func main() {
 	staticPath := flag.String("webapp-path", "./static", "Path to webapps")
 	chartsPath := flag.String("charts-path", "./static", "Path to the charts")
 	mmsi := flag.String("mmsi", "", "Vessel MMSI")
+	radarUrl := flag.String("radar", "", "Url of a mayara-server to serve the radar API from, e.g. http://127.0.0.1:6502")
+	radarControl := flag.Bool("radar-control", false, "Allow clients to control the radar, e.g. switch it to transmit")
 	var fileSources arrayFlag
 	flag.Var(&fileSources, "file-source", "Path to candump file")
 	var canSources arrayFlag
@@ -100,6 +103,14 @@ func main() {
 	}
 	if *mmsi != "" {
 		signalkServer.SetMMSI(*mmsi)
+	}
+
+	if *radarUrl != "" {
+		u, err := radar.ParseUrl(*radarUrl)
+		if err != nil {
+			log.Fatal(err)
+		}
+		signalkServer.SetRadar(u, *radarControl)
 	}
 
 	if *version {

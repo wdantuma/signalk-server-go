@@ -50,6 +50,17 @@ If you have an AIS connected to the N2K network
 ./build/signalk-server-go --mmsi <mmsi number> --source can0
 ```
 
+Radar
+
+The [Signal K radar API](https://github.com/SignalK/signalk-server/blob/master/docs/develop/rest-api/radar_api.md) is served by forwarding to a [mayara-server](https://github.com/MarineYachtRadar/mayara-server), which gets heading and position from this server
+
+```
+mayara-server -n ws:127.0.0.1:3000
+./build/signalk-server-go --radar http://127.0.0.1:6502
+```
+
+The radar is read only, unless `--radar-control` is given. There is no access control, so with that option everyone on the network can switch the radar to transmit
+
 More options
 
 ```
@@ -63,6 +74,10 @@ Usage of build/signalk-server-go:
         Vessel MMSI
   -port int
         Listen port (default 3000)
+  -radar string
+        Url of a mayara-server to serve the radar API from, e.g. http://127.0.0.1:6502
+  -radar-control
+        Allow clients to control the radar, e.g. switch it to transmit
   -source value
         Source Can device
   -tls

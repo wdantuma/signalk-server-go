@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/google/uuid"
 	"github.com/gorilla/mux"
 	"github.com/wdantuma/signalk-server-go/derived"
+	"github.com/wdantuma/signalk-server-go/radar"
 	"github.com/wdantuma/signalk-server-go/resources/charts"
 	"github.com/wdantuma/signalk-server-go/source"
 	"github.com/wdantuma/signalk-server-go/source/base"
@@ -31,6 +33,9 @@ type signalkServer struct {
 	sourcehub *source.Sourcehub
 
 	chartsPath string
+
+	radarUrl     *url.URL
+	radarControl bool
 }
 
 func NewSignalkServer() *signalkServer {
@@ -63,6 +68,12 @@ func (s *signalkServer) SetDebug(debug bool) {
 
 func (s *signalkServer) SetChartsPath(chartsPath string) {
 	s.chartsPath = chartsPath
+}
+
+// SetRadar enables the radar API, served by the mayara-server at radarUrl
+func (s *signalkServer) SetRadar(radarUrl *url.URL, control bool) {
+	s.radarUrl = radarUrl
+	s.radarControl = control
 }
 
 func (s *signalkServer) GetStore() store.Store {
@@ -105,14 +116,18 @@ func (server *signalkServer) hello(w http.ResponseWriter, req *http.Request) {
 
 func (server *signalkServer) features(w http.ResponseWriter, req *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	apis := `"resources"`
+	if server.radarUrl != nil {
+		apis += `, "radar"`
+	}
 	fmt.Fprintf(w, `
 	{
 		"apis": [
-		   "resources"
+		   %s
 		 ],
 		 "plugins":[]
 	}
-`)
+`, apis)
 }
 
 func (server *signalkServer) loginStatus(w http.ResponseWriter, req *http.Request) {
@@ -143,6 +158,9 @@ func (server *signalkServer) SetupServer(ctx context.Context, hostname string, r
 	signalk.PathPrefix("/v1/api/vessels").Handler(vesselHandler)
 	signalk.PathPrefix("/v2/api/resources/charts").Handler(chartsHandler)
 	signalk.PathPrefix("/v1/api/resources/charts").Handler(chartsHandler)
+	if server.radarUrl != nil {
+		signalk.PathPrefix("/v2/api/vessels/self/radars").Handler(radar.NewRadarHandler(server.radarUrl, server.radarControl))
+	}
 	signalk.HandleFunc("/v1/api/snapshot", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotImplemented)
 	})
