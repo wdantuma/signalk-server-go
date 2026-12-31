@@ -59,6 +59,8 @@ mayara-server -n ws:127.0.0.1:3000
 ./build/signalk-server-go --radar http://127.0.0.1:6502
 ```
 
+Changed radar settings, targets and radar alarms are received from mayara-server and published on the stream of this server
+
 The radar is read only, unless `--radar-control` is given. There is no access control, so with that option everyone on the network can switch the radar to transmit
 
 More options

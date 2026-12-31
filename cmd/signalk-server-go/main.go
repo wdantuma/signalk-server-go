@@ -18,6 +18,7 @@ import (
 	"github.com/wdantuma/signalk-server-go/signalkserver"
 	"github.com/wdantuma/signalk-server-go/source"
 	"github.com/wdantuma/signalk-server-go/source/ble"
+	"github.com/wdantuma/signalk-server-go/source/mayara"
 	"github.com/wdantuma/signalk-server-go/source/nmea0183/udp"
 	"github.com/wdantuma/signalk-server-go/source/nmea2000/can"
 )
@@ -111,6 +112,11 @@ func main() {
 			log.Fatal(err)
 		}
 		signalkServer.SetRadar(u, *radarControl)
+		mayaraSource, err := mayara.NewMayaraSource(u, signalkServer)
+		if err != nil {
+			log.Fatal(err)
+		}
+		signalkServer.AddSource(mayaraSource)
 	}
 
 	if *version {
