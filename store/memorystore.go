@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/wdantuma/signalk-server-go/signalk"
 )
 
 type memoryStore struct {
+	mutex    sync.RWMutex // guards values and keyIndex, a stored Value is not changed
 	values   map[string]*Value
 	keyIndex []string
 }
@@ -20,6 +22,8 @@ func NewMemoryStore() *memoryStore {
 
 func (s *memoryStore) Put(key string, timestamp time.Time, vessel string, path string, source *signalk.Source, meta *signalk.Meta, value interface{}) {
 	storeValue := &Value{Vessel: vessel, Path: path, Value: value, Source: source, LastChange: timestamp.UnixMicro(), Meta: meta}
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
 	_, valueExists := s.values[key]
 	s.values[key] = storeValue
 	if !valueExists {
@@ -34,11 +38,15 @@ func (s *memoryStore) Put(key string, timestamp time.Time, vessel string, path s
 }
 
 func (s *memoryStore) Get(key string) (*Value, bool) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
 	v, ok := s.values[key]
 	return v, ok
 }
 
 func (s *memoryStore) GetList(key string) []*Value {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
 	values := make([]*Value, 0)
 	startIndex := sort.SearchStrings(s.keyIndex, key)
 	for i := startIndex; i < len(s.keyIndex); i++ {

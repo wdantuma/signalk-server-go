@@ -169,9 +169,10 @@ func (server *signalkServer) SetupServer(ctx context.Context, hostname string, r
 
 	router.HandleFunc("/skServer/loginStatus", server.loginStatus)
 
-	hub := server.sourcehub.Start()
+	// the sources use the store
 	valueStore := store.NewMemoryStore()
 	server.store = valueStore
+	hub := server.sourcehub.Start()
 	stored := valueStore.Store(derived.NewTrueWind(server).Derive(hub))
 
 	go func() {
