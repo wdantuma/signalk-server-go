@@ -13,11 +13,14 @@ go 1.20
 
 ### signalk-server-go
 
-Get the webapps [Freeboard-sk](https://github.com/SignalK/freeboard-sk) and [Instrumentpanel](https://github.com/SignalK/instrumentpanel)
+Get the webapps [Freeboard-sk](https://github.com/SignalK/freeboard-sk) and [KIP](https://github.com/mxtommy/Kip)
 
 ```
 $ make webapps
 ```
+This installs the latest versions, to get a specific version use e.g. `make webapps FREEBOARD_VERSION=3.6.2 KIP_VERSION=4.8.5`
+
+They are served at `/@signalk/freeboard-sk/` and `/@mxtommy/kip/`
 
 ```
 $ make build

@@ -1,15 +1,19 @@
 VERSION=0.0.1
 BINARY_NAME=signalk-server-go
 FREEBOARD_PACKAGE=@signalk/freeboard-sk
-FREEBOARD_VERSION=2.10.0
-INSTRUMENTPANEL_PACKAGE=@signalk/instrumentpanel
-INSTRUMENTPANEL_VERSION=0.25.0
+FREEBOARD_VERSION=latest
+KIP_PACKAGE=@mxtommy/kip
+KIP_VERSION=latest
 CANBOARD_VERSION=5.0.1
 
 
+# url of the package on npm, $(1) package, $(2) version or a tag like latest
+tarball_url=$$(wget -qO - https://registry.npmjs.org/$(1)/$(2) | grep -o '"tarball":"[^"]*"' | cut -d '"' -f 4)
+
+.PHONY: webapps
 webapps:
-	mkdir -p static/${FREEBOARD_PACKAGE} && wget -cq https://registry.npmjs.org/${FREEBOARD_PACKAGE}/-/freeboard-sk-${FREEBOARD_VERSION}.tgz -O -|tar -xz -C static/${FREEBOARD_PACKAGE} package/public --strip-components 2
-	mkdir -p static/${INSTRUMENTPANEL_PACKAGE} && wget -cq https://registry.npmjs.org/${INSTRUMENTPANEL_PACKAGE}/-/instrumentpanel-${INSTRUMENTPANEL_VERSION}.tgz -O -|tar -xz -C static/${INSTRUMENTPANEL_PACKAGE} package/public --strip-components 2	
+	mkdir -p static/${FREEBOARD_PACKAGE} && wget -nv "$(call tarball_url,${FREEBOARD_PACKAGE},${FREEBOARD_VERSION})" -O -|tar -xz -C static/${FREEBOARD_PACKAGE} --strip-components 2 package/public
+	mkdir -p static/${KIP_PACKAGE} && wget -nv "$(call tarball_url,${KIP_PACKAGE},${KIP_VERSION})" -O -|tar -xz -C static/${KIP_PACKAGE} --strip-components 2 package/public
 
 build/${BINARY_NAME}: 
 	GOARCH=amd64 GOOS=linux go build -o build/${BINARY_NAME} -ldflags="-X 'github.com/wdantuma/signalk-server-go/signalkserver.Version=${VERSION}'" ./cmd/signalk-server-go
@@ -29,6 +33,8 @@ run: build
 debug: build
 	./build/${BINARY_NAME} --mmsi 244810236 --debug  --file-source  samples/nemo-n2k.txt
 
+# only the installed webapps are removed from static, charts are left alone
 clean:
 	go clean
-	rm build/*
+	rm -f build/*
+	rm -rf static/@signalk/freeboard-sk static/@mxtommy/kip
