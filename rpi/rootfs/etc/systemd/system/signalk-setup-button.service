@@ -1,0 +1,15 @@
+# Does the setup again when the button between the GPIO and ground is held
+[Unit]
+Description=Button for the network setup over Bluetooth
+Wants=bluetooth.service
+After=bluetooth.service NetworkManager.service signalk-setup.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/opt/signalk-server-go/signalk-server-go --setup --setup-button=@SETUP_GPIO@ --setup-ethernet=@SETUP_ETH_IP@ --port @SIGNALK_PORT@
+# It ends after every setup
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

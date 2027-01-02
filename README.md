@@ -118,28 +118,44 @@ Create an SD card image with signalk-server-go, [mayara-server](https://github.c
 
 ```
 $ make webapps
-$ make rpi-image RPI_HOSTNAME=myboat RPI_PASSWORD=<password> WIFI_SSID=<name> WIFI_PASSWORD=<password> WIFI_IP=192.168.8.0/24 MMSI=<mmsi number>
+$ make rpi-image
+$ make setup-app
 ```
 
-Write `build/signalk-server-go-rpi4.img` to an SD card, e.g. with Raspberry Pi Imager without its own settings, and point a browser on the WiFi at `http://myboat.local:3000`. The image has the WiFi password in it, so keep it private.
+Write `build/signalk-server-go-rpi4.img` to an SD card, e.g. with Raspberry Pi Imager without its own settings. Switch the Raspberry Pi on, set the name, WiFi and MMSI with the [setup app](#setup-app), and point a browser on the WiFi at `http://<name>.local:3000`. The same image can be used for any number of Raspberry Pis.
+
+These optional parameters of `make rpi-image` are for what is not in the setup app, e.g. `make rpi-image WIFI_COUNTRY=DE`
 
 | Parameter | Default | |
 |---|---|---|
-| `RPI_HOSTNAME` | `signalk` | Name on both networks, without `.local` |
-| `RPI_PASSWORD` | required | Password of user `pi` |
 | `RPI_SSH_KEY` | | File with a public key for user `pi` |
-| `WIFI_SSID` | required | Name of the WiFi network |
-| `WIFI_PASSWORD` | | Empty for an open network. Make drops a space at the start, set it in the environment in that case |
-| `WIFI_IP` | required | Network of the WiFi router, e.g. `192.168.8.0/24`. With the address of a host, e.g. `192.168.8.20/24`, the Raspberry Pi gets that fixed address instead of one from the router |
 | `WIFI_COUNTRY` | `NL` | Country for the WiFi channels |
-| `ETH_IP` | `192.168.1.1/24` | Address on the cabled network. When the WiFi uses that network the default is `192.168.2.1/24` or `10.10.10.1/24` |
-| `MMSI` | | MMSI of the vessel |
+| `ETH_IP` | | Address on the cabled network, e.g. `192.168.5.1/24`. Without it, or when the WiFi uses that network, the setup chooses one |
 | `SIGNALK_PORT` | `3000` | Port of signalk-server-go |
 | `NMEA_PORT` | `10110` | UDP port with the NMEA 0183 sentences |
 | `SIGNALK_ARGS` | | Extra arguments for signalk-server-go, e.g. `--radar-control` |
+| `SETUP_GPIO` | `17` | GPIO of an optional button for the [setup app](#setup-app), empty for no button |
 
 - Cabled network: a DHCP server for the upper half of the network (`.128` to `.254`), the lower half is for fixed addresses. There is no firewall. Make sure there is no other DHCP server.
 - WiFi: only signalk-server-go can be reached, next to mDNS and ping. mayara-server and ssh are for the cabled network only.
 - There is no routing between the two networks.
 
-It needs `debugfs`, `e2fsck`, `resize2fs` (e2fsprogs), `sfdisk`, `xz`, `wget` and `openssl`, but no root.
+### Setup app
+
+After the first boot the Raspberry Pi waits until it has been configured over Bluetooth, with an Android app
+
+- `make setup-app` creates `build/signalk-setup.apk` for 64-bit ARM phones with Android 8 or later. It needs only docker with buildx, the first time it downloads several GB. Install it with `adb install build/signalk-setup.apk`, or open it on the phone.
+- The setup is possible during 15 minutes after the Raspberry Pi is switched on, the green light is on during that time. When it is not done by then, switch it off and on again.
+- The app finds the Raspberry Pi, and the green light blinks when it is connected. Check that before you enter a password.
+- Then it asks for the name of the Raspberry Pi, the MMSI and a login password. Give every Raspberry Pi another name.
+- The login password is optional, it is only for user `pi` with ssh or on the console. Without it, and without `RPI_SSH_KEY`, nobody can log in.
+- Then it shows the WiFi networks the Raspberry Pi can see. Choose one and enter the password. WiFi with WEP or a user name (802.1X), and hidden networks, are not supported.
+- When the WiFi is connected, the cabled network gets `ETH_IP`, or the first of `192.168.1.1/24`, `192.168.2.1/24` and `10.10.10.1/24` that does not overlap the WiFi. Then the DHCP server, mayara-server and signalk-server-go are started, and from then on at every boot.
+- When it fails, e.g. with a wrong password, the Raspberry Pi keeps waiting and it can be tried again.
+- To change it later, connect a button between GPIO 17 (pin 11) and ground (e.g. pin 9) and hold it for 3 seconds. That gives another 15 minutes. Until the new setup succeeds the old one stays in use.
+
+The passwords are encrypted with AES-256-GCM, with keys from an X25519 key exchange, so someone who listens can not get them. Nothing proves that the other side is really your Raspberry Pi or your phone, that is what the limited time and the light are for.
+
+The setup runs at boot as long as `/var/lib/signalk-setup/pending` exists, it is removed after a successful setup.
+
+The image needs `debugfs`, `e2fsck`, `resize2fs` (e2fsprogs), `sfdisk`, `xz` and `wget`, but no root.

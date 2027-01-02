@@ -1,0 +1,19 @@
+# Started by the services that need the network, they wait until this is done.
+# Without the pending file it is skipped and they start right away. When nobody
+# does the setup in time it fails, they do not start and the next boot tries again.
+[Unit]
+Description=Network setup over Bluetooth
+ConditionPathExists=/var/lib/signalk-setup/pending
+Wants=bluetooth.service
+After=bluetooth.service NetworkManager.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/opt/signalk-server-go/signalk-server-go --setup --setup-ethernet=@SETUP_ETH_IP@ --port @SIGNALK_PORT@
+TimeoutStartSec=infinity
+# direct, so that the services keep waiting when it is tried again
+Restart=on-failure
+RestartPreventExitStatus=3
+RestartMode=direct
+RestartSec=5

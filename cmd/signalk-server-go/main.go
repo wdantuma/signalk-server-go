@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/gorilla/handlers"
@@ -15,6 +17,7 @@ import (
 	"github.com/wdantuma/signalk-server-go/converter/nmea0183"
 	"github.com/wdantuma/signalk-server-go/converter/nmea2000"
 	"github.com/wdantuma/signalk-server-go/radar"
+	"github.com/wdantuma/signalk-server-go/setup"
 	"github.com/wdantuma/signalk-server-go/signalkserver"
 	"github.com/wdantuma/signalk-server-go/source"
 	"github.com/wdantuma/signalk-server-go/source/ble"
@@ -62,6 +65,9 @@ func main() {
 	mmsi := flag.String("mmsi", "", "Vessel MMSI")
 	radarUrl := flag.String("radar", "", "Url of a mayara-server to serve the radar API from, e.g. http://127.0.0.1:6502")
 	radarControl := flag.Bool("radar-control", false, "Allow clients to control the radar, e.g. switch it to transmit")
+	setupMode := flag.Bool("setup", false, "Configure the network of a Raspberry Pi over Bluetooth and stop, exits with 3 when nobody did it in time")
+	setupEthernet := flag.String("setup-ethernet", "", "Address of the cabled network to use in the setup when the WiFi does not use it, e.g. 192.168.1.1/24")
+	setupButton := flag.Int("setup-button", -1, "With --setup, first wait until the button on this GPIO is held")
 	var fileSources arrayFlag
 	flag.Var(&fileSources, "file-source", "Path to candump file")
 	var canSources arrayFlag
@@ -74,6 +80,23 @@ func main() {
 	flag.Parse()
 
 	listenPort = *port
+
+	if *setupMode {
+		options := setup.Options{Adapter: "hci0", Port: listenPort, Ethernet: *setupEthernet}
+		var err error
+		if *setupButton >= 0 {
+			err = setup.RunButton(ctx, *setupButton, options)
+		} else {
+			err = setup.Run(ctx, options)
+		}
+		if errors.Is(err, setup.ErrExpired) {
+			log.Print(err)
+			os.Exit(3)
+		} else if err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 
 	if *tlsCertFile != "" && *tlsKeyFile != "" && *enableTls {
 		cert, err := tls.LoadX509KeyPair("cert.pem", "key.pem")

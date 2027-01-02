@@ -1,2 +1,4 @@
 # Extra arguments for signalk-server-go, e.g. --radar-control
 SIGNALK_ARGS="@SIGNALK_ARGS@"
+# MMSI of the vessel, may be empty. Set with the setup app
+MMSI=

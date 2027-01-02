@@ -1,6 +1,7 @@
 [Unit]
 Description=mayara-server, radar on the cabled network
-After=NetworkManager.service signalk-server-go.service
+After=NetworkManager.service signalk-setup.service signalk-server-go.service
+Requires=signalk-setup.service
 StartLimitIntervalSec=0
 
 [Service]

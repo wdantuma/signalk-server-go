@@ -1,6 +1,7 @@
 [Unit]
 Description=DHCP server for the cabled network
-After=NetworkManager.service
+After=NetworkManager.service signalk-setup.service
+Requires=signalk-setup.service
 
 [Service]
 ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/etc/dnsmasq-ethernet.conf

@@ -1,0 +1,19 @@
+# The app without the user interface, so that it can be tested without Tauri
+[package]
+name = "client"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+mock = ["blec/mock"]
+
+[dependencies]
+aes-gcm = "0.11"
+blec = "0.20"
+hkdf = "0.13"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tokio = { version = "1", features = ["sync", "time"] }
+uuid = "1"
+x25519-dalek = { version = "3", features = ["static_secrets", "getrandom"] }

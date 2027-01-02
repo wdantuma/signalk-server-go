@@ -12,56 +12,40 @@ ip2int() {
 	read -r a b c d <<<"$1"
 	echo $(((a << 24) + (b << 16) + (c << 8) + d))
 }
-int2ip() { echo "$(($1 >> 24 & 255)).$(($1 >> 16 & 255)).$(($1 >> 8 & 255)).$(($1 & 255))"; }
 check_cidr() { # name value
 	local o='(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
-	[[ $2 =~ ^$o\.$o\.$o\.$o/([89]|1[0-9]|2[0-8])$ ]] || fail "$1 must be an address with a prefix length from 8 to 28, e.g. 192.168.8.0/24, not '$2'"
+	[[ $2 =~ ^$o\.$o\.$o\.$o/([89]|1[0-9]|2[0-8])$ ]] || fail "$1 must be an address with a prefix length from 8 to 28, e.g. 192.168.5.1/24, not '$2'"
 }
 mask() { echo $((0xffffffff << (32 - ${1#*/}) & 0xffffffff)); }
 network() { echo $(($(ip2int "${1%/*}") & $(mask "$1"))); }
-overlap() {
-	local m=$(($(mask "$1") & $(mask "$2")))
-	(((($(ip2int "${1%/*}") ^ $(ip2int "${2%/*}")) & m) == 0))
-}
 check_host() { # name value, the address may not be the network or broadcast address
 	local host=$(($(ip2int "${2%/*}") - $(network "$2")))
 	((host > 0 && host < (0xffffffff ^ $(mask "$2")))) || fail "$1 $2 is not the address of a host"
 }
 
-for tool in debugfs e2fsck resize2fs sfdisk xz wget openssl sha256sum; do
+for tool in debugfs e2fsck resize2fs sfdisk xz wget sha256sum; do
 	command -v $tool >/dev/null || fail "$tool is not installed"
 done
 
+hostname=signalk # until the setup
+
 # Parameters
-[[ $RPI_HOSTNAME =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || fail "RPI_HOSTNAME may only have a-z, 0-9 and -, without .local"
-[ -n "$RPI_PASSWORD" ] || fail "RPI_PASSWORD is required, the password of user pi"
-[ -n "$WIFI_SSID" ] && ((${#WIFI_SSID} <= 32)) || fail "WIFI_SSID is required, at most 32 bytes"
-[ -z "$WIFI_PASSWORD" ] || { ((${#WIFI_PASSWORD} >= 8 && ${#WIFI_PASSWORD} <= 63)) && [[ $WIFI_PASSWORD != *[![:print:]]* ]]; } || fail "WIFI_PASSWORD must have 8 to 63 characters"
 [[ $WIFI_COUNTRY =~ ^[A-Z]{2}$ ]] || fail "WIFI_COUNTRY must be a country code, e.g. NL"
-[ -n "$WIFI_IP" ] || fail "WIFI_IP is required, the network of the WiFi router, e.g. 192.168.8.0/24"
-check_cidr WIFI_IP "$WIFI_IP"
-[[ $MMSI =~ ^([0-9]{9})?$ ]] || fail "MMSI must have 9 digits"
 for p in SIGNALK_PORT NMEA_PORT; do
 	[[ ${!p} =~ ^[1-9][0-9]{3,4}$ ]] && ((${!p} >= 1024 && ${!p} <= 65535)) || fail "$p must be a port from 1024 to 65535"
 done
 [[ $SIGNALK_ARGS != *[\"\\\$\`\|\&]* && $SIGNALK_ARGS != *$'\n'* ]] || fail "SIGNALK_ARGS may not have quotes, \\, \$, | or &"
+[[ $SETUP_GPIO =~ ^([0-9]|1[0-9]|2[0-7])?$ ]] || fail "SETUP_GPIO must be a GPIO from 0 to 27, or empty for no button"
 [ -z "$RPI_SSH_KEY" ] || [ -f "$RPI_SSH_KEY" ] || fail "RPI_SSH_KEY: $RPI_SSH_KEY not found"
 
-# The cabled network has to be another one than the WiFi
-if [ -z "$ETH_IP" ]; then
-	ETH_IP=192.168.1.1/24
-	! overlap "$ETH_IP" "$WIFI_IP" || ETH_IP=192.168.2.1/24
-	! overlap "$ETH_IP" "$WIFI_IP" || ETH_IP=10.10.10.1/24
+# The name, the WiFi, the MMSI and the login password are set with the setup app.
+# Without an ETH_IP the setup also chooses the cabled network, see setup/network.go
+if [ -n "$ETH_IP" ]; then
+	check_cidr ETH_IP "$ETH_IP"
+	check_host ETH_IP "$ETH_IP"
+	# The upper half of the network is for DHCP, the lower half for fixed addresses
+	(($(ip2int "${ETH_IP%/*}") < $(network "$ETH_IP") + (1 << (31 - ${ETH_IP#*/})))) || fail "ETH_IP must be in the lower half of its network, the upper half is for DHCP"
 fi
-check_cidr ETH_IP "$ETH_IP"
-check_host ETH_IP "$ETH_IP"
-! overlap "$ETH_IP" "$WIFI_IP" || fail "the cabled network $ETH_IP overlaps the WiFi network $WIFI_IP"
-ETH_NETMASK=$(int2ip "$(mask "$ETH_IP")")
-# The upper half of the network is for DHCP, the lower half for fixed addresses
-eth_size=$((1 << (32 - ${ETH_IP#*/})))
-DHCP_START=$(int2ip $(($(network "$ETH_IP") + eth_size / 2)))
-DHCP_END=$(int2ip $(($(network "$ETH_IP") + eth_size - 2)))
-(($(ip2int "${ETH_IP%/*}") < $(ip2int "$DHCP_START"))) || fail "ETH_IP must be in the lower half of its network, the upper half is for DHCP"
 
 [ -f static/@signalk/freeboard-sk/index.html ] && [ -f static/@mxtommy/kip/index.html ] || fail "no webapps in static, run make webapps first"
 
@@ -82,50 +66,32 @@ if [ ! -f "$mayara" ]; then
 	mv "$mayara.part" "$mayara"
 fi
 
-# The image has the WiFi password in it
-umask 077
+umask 022
 work=$(mktemp -d build/rpi-image.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 root=$work/root
 
 # Collect the files
-umask 022
 mkdir "$root"
 cp -r rpi/rootfs/. "$root"
 find "$root" -type f -exec sed -i \
-	-e "s|@HOSTNAME@|$RPI_HOSTNAME|g" -e "s|@ETH_IP@|$ETH_IP|g" -e "s|@ETH_NETMASK@|$ETH_NETMASK|g" \
-	-e "s|@DHCP_START@|$DHCP_START|g" -e "s|@DHCP_END@|$DHCP_END|g" -e "s|@WIFI_COUNTRY@|$WIFI_COUNTRY|g" \
-	-e "s|@SIGNALK_PORT@|$SIGNALK_PORT|g" -e "s|@NMEA_PORT@|$NMEA_PORT|g" -e "s|@MMSI@|$MMSI|g" \
-	-e "s|@SIGNALK_ARGS@|$SIGNALK_ARGS|g" {} +
-mkdir -p "$root/opt/signalk-server-go" "$root/opt/mayara" "$root/var/lib/NetworkManager" "$root/etc/cloud"
+	-e "s|@WIFI_COUNTRY@|$WIFI_COUNTRY|g" -e "s|@SIGNALK_PORT@|$SIGNALK_PORT|g" -e "s|@NMEA_PORT@|$NMEA_PORT|g" \
+	-e "s|@SIGNALK_ARGS@|$SIGNALK_ARGS|g" -e "s|@SETUP_GPIO@|$SETUP_GPIO|g" -e "s|@SETUP_ETH_IP@|$ETH_IP|g" {} +
+mkdir -p "$root/opt/signalk-server-go/setup" "$root/opt/mayara" "$root/var/lib/NetworkManager" "$root/var/lib/signalk-setup" "$root/etc/cloud"
+# The setup makes the files for the cabled network from these, when the WiFi is known
+mv "$root/etc/NetworkManager/system-connections/ethernet.nmconnection" "$root/etc/dnsmasq-ethernet.conf" "$root/opt/signalk-server-go/setup"
 cp build/signalk-server-go-arm64 "$root/opt/signalk-server-go/signalk-server-go"
 cp -r static "$root/opt/signalk-server-go/static"
 tar -xzf "$mayara" -C "$root/opt/mayara" --no-same-owner mayara-server
 chmod 755 "$root/opt/signalk-server-go/signalk-server-go" "$root/opt/mayara/mayara-server"
-echo "$RPI_HOSTNAME" >"$root/etc/hostname"
+echo "Removed when the setup is done" >"$root/var/lib/signalk-setup/pending"
+echo "$hostname" >"$root/etc/hostname"
 printf '[main]\nWirelessEnabled=true\n' >"$root/var/lib/NetworkManager/NetworkManager.state"
 # Everything cloud-init could set is already in the image
 touch "$root/etc/cloud/cloud-init.disabled"
 
-# The name as bytes and the password escaped, so that they can have any character
-{
-	printf '[connection]\nid=wifi\ntype=wifi\ninterface-name=wlan0\n\n'
-	printf '[wifi]\nmode=infrastructure\npowersave=2\nssid=%s\n\n' "$(printf %s "$WIFI_SSID" | od -An -v -tu1 | tr -s ' \n' ';' | sed 's/^;//; s/;*$/;/')"
-	if [ -n "$WIFI_PASSWORD" ]; then
-		psk=${WIFI_PASSWORD//\\/\\\\}
-		printf '[wifi-security]\nkey-mgmt=wpa-psk\npsk=%s\n\n' "${psk// /\\s}"
-	fi
-	if (($(ip2int "${WIFI_IP%/*}") == $(network "$WIFI_IP"))); then
-		printf '[ipv4]\nmethod=auto\n'
-	else
-		check_host WIFI_IP "$WIFI_IP"
-		printf '[ipv4]\nmethod=manual\naddress1=%s\n' "$WIFI_IP"
-	fi
-} >"$root/etc/NetworkManager/system-connections/wifi.nmconnection"
-
 # The partitions
 echo "Unpacking ${os##*/}"
-umask 077
 img=$work/image
 xz -dcT0 "$os" >"$img"
 start=$(sfdisk -d "$img" | sed -n 's/.*2 : start= *\([0-9]*\).*/\1/p')
@@ -141,12 +107,12 @@ resize2fs "$fs" >/dev/null 2>&1
 fscat() { debugfs -R "cat $1" "$fs" 2>/dev/null; }
 
 # Name and user
-fscat /etc/hosts | sed "s/^\(127\.0\.1\.1[[:space:]]*\).*/\1$RPI_HOSTNAME/" >"$root/etc/hosts"
-grep -q "^127.0.1.1.*$RPI_HOSTNAME" "$root/etc/hosts" || fail "could not set the host name"
-hash=$(printf %s "$RPI_PASSWORD" | openssl passwd -6 -stdin)
-fscat /etc/shadow | sed "s|^pi:[^:]*:|pi:$hash:|" >"$root/etc/shadow"
+fscat /etc/hosts | sed "s/^\(127\.0\.1\.1[[:space:]]*\).*/\1$hostname/" >"$root/etc/hosts"
+grep -q "^127.0.1.1.*$hostname" "$root/etc/hosts" || fail "could not set the host name"
+# * is no login with a password, until the setup app sets one
+fscat /etc/shadow | sed 's|^pi:[^:]*:|pi:*:|' >"$root/etc/shadow"
 fscat /etc/passwd | sed '/^pi:/s|:[^:]*$|:/bin/bash|' >"$root/etc/passwd"
-grep -qF "pi:$hash:" "$root/etc/shadow" && grep -q '^pi:.*:/bin/bash$' "$root/etc/passwd" || fail "could not set the password of user pi"
+grep -qF 'pi:*:' "$root/etc/shadow" && grep -q '^pi:.*:/bin/bash$' "$root/etc/passwd" || fail "could not set up user pi"
 if [ -n "$RPI_SSH_KEY" ]; then
 	mkdir -p "$root/home/pi/.ssh"
 	cp "$RPI_SSH_KEY" "$root/home/pi/.ssh/authorized_keys"
@@ -161,6 +127,7 @@ links=(
 	"/etc/systemd/system/sysinit.target.wants/nftables.service /usr/lib/systemd/system/nftables.service"
 	"/etc/systemd/system/getty.target.wants/getty@tty1.service /usr/lib/systemd/system/getty@.service"
 )
+[ -z "$SETUP_GPIO" ] || links+=("/etc/systemd/system/multi-user.target.wants/signalk-setup-button.service /etc/systemd/system/signalk-setup-button.service")
 {
 	# No dialog for a new user on the first boot
 	echo "rm /etc/systemd/system/multi-user.target.wants/userconfig.service"
@@ -212,8 +179,8 @@ dd if="$fs" of="$img" bs=4M oflag=seek_bytes seek=$((start * 512)) conv=notrunc 
 mv "$img" "$IMAGE"
 cat <<EOF
 Created $IMAGE
-  Signal K       http://$RPI_HOSTNAME.local:$SIGNALK_PORT
-  WiFi           $WIFI_SSID, $WIFI_IP
-  Cabled network $ETH_IP, DHCP from $DHCP_START to $DHCP_END
-  Login          ssh pi@$RPI_HOSTNAME.local, from the cabled network only
+  Configure it with the setup app, within 15 minutes after it is switched on
+  Signal K       http://<name>.local:$SIGNALK_PORT
+  Cabled network ${ETH_IP:-chosen in the setup}
+  Login          ssh pi@<name>.local, from the cabled network only, with the password from the setup app${RPI_SSH_KEY:+ or the ssh key}
 EOF
