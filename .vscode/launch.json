@@ -19,7 +19,7 @@
             "request": "launch",
             "mode": "auto",
             "program": "${workspaceRoot}/cmd/signalk-server-go",
-            "args": ["--port","3001","--mmsi","244000138","--debug","--webapp-path","../../static","--charts-path","../../static", "--file-source","../../samples/bommel20261221.pcap" ]
+            "args": ["--port","3001","--mmsi","244000138","--debug","--webapp-path","../../static","--charts-path","../../static", "--file-source","../../samples/bommel20261221.pcap","--radar","http://127.0.0.1:6502" ]
         },        
         {
             "name": "Pcap 3",
