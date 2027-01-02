@@ -105,3 +105,41 @@ Usage of build/signalk-server-go:
         Serve webapps (default true)
 ```
 
+
+## Raspberry Pi 4 image
+
+Create an SD card image with signalk-server-go, [mayara-server](https://github.com/MarineYachtRadar/mayara-server) and the webapps, for a Raspberry Pi 4 (2 GB) between the cabled network on board and the WiFi router
+
+```
+ radar ------------+
+                   |
+ NMEA 0183 (UDP) --+-- eth0 Raspberry Pi wlan0 -- WiFi router -- phones, tablets
+```
+
+```
+$ make webapps
+$ make rpi-image RPI_HOSTNAME=myboat RPI_PASSWORD=<password> WIFI_SSID=<name> WIFI_PASSWORD=<password> WIFI_IP=192.168.8.0/24 MMSI=<mmsi number>
+```
+
+Write `build/signalk-server-go-rpi4.img` to an SD card, e.g. with Raspberry Pi Imager without its own settings, and point a browser on the WiFi at `http://myboat.local:3000`. The image has the WiFi password in it, so keep it private.
+
+| Parameter | Default | |
+|---|---|---|
+| `RPI_HOSTNAME` | `signalk` | Name on both networks, without `.local` |
+| `RPI_PASSWORD` | required | Password of user `pi` |
+| `RPI_SSH_KEY` | | File with a public key for user `pi` |
+| `WIFI_SSID` | required | Name of the WiFi network |
+| `WIFI_PASSWORD` | | Empty for an open network. Make drops a space at the start, set it in the environment in that case |
+| `WIFI_IP` | required | Network of the WiFi router, e.g. `192.168.8.0/24`. With the address of a host, e.g. `192.168.8.20/24`, the Raspberry Pi gets that fixed address instead of one from the router |
+| `WIFI_COUNTRY` | `NL` | Country for the WiFi channels |
+| `ETH_IP` | `192.168.1.1/24` | Address on the cabled network. When the WiFi uses that network the default is `192.168.2.1/24` or `10.10.10.1/24` |
+| `MMSI` | | MMSI of the vessel |
+| `SIGNALK_PORT` | `3000` | Port of signalk-server-go |
+| `NMEA_PORT` | `10110` | UDP port with the NMEA 0183 sentences |
+| `SIGNALK_ARGS` | | Extra arguments for signalk-server-go, e.g. `--radar-control` |
+
+- Cabled network: a DHCP server for the upper half of the network (`.128` to `.254`), the lower half is for fixed addresses. There is no firewall. Make sure there is no other DHCP server.
+- WiFi: only signalk-server-go can be reached, next to mDNS and ping. mayara-server and ssh are for the cabled network only.
+- There is no routing between the two networks.
+
+It needs `debugfs`, `e2fsck`, `resize2fs` (e2fsprogs), `sfdisk`, `xz`, `wget` and `openssl`, but no root.

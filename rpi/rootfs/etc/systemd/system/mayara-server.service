@@ -1,0 +1,17 @@
+[Unit]
+Description=mayara-server, radar on the cabled network
+After=NetworkManager.service signalk-server-go.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/opt/mayara/mayara-server --interface eth0 --navigation-address ws:127.0.0.1:@SIGNALK_PORT@ --no-mdns --no-telemetry
+DynamicUser=yes
+StateDirectory=mayara
+Environment=HOME=/var/lib/mayara
+# It can not be told to listen on one network only, so keep it off the WiFi here
+RestrictNetworkInterfaces=lo eth0
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

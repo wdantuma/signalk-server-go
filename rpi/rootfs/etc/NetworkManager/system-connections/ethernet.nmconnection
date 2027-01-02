@@ -1,0 +1,13 @@
+# The cabled network with the radar and the NMEA 0183 over UDP
+[connection]
+id=ethernet
+type=ethernet
+interface-name=eth0
+
+[ipv4]
+method=manual
+address1=@ETH_IP@
+never-default=true
+
+[ipv6]
+method=link-local

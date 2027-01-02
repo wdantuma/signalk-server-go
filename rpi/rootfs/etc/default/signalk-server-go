@@ -1,0 +1,2 @@
+# Extra arguments for signalk-server-go, e.g. --radar-control
+SIGNALK_ARGS="@SIGNALK_ARGS@"

@@ -1,0 +1,14 @@
+[Unit]
+Description=signalk-server-go
+After=NetworkManager.service
+StartLimitIntervalSec=0
+
+[Service]
+EnvironmentFile=-/etc/default/signalk-server-go
+ExecStart=/opt/signalk-server-go/signalk-server-go --port @SIGNALK_PORT@ --mmsi "@MMSI@" --webapp-path /opt/signalk-server-go/static --charts-path /opt/signalk-server-go/static --udp :@NMEA_PORT@ --radar http://127.0.0.1:6502 $SIGNALK_ARGS
+DynamicUser=yes
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=DHCP server for the cabled network
+After=NetworkManager.service
+
+[Service]
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/etc/dnsmasq-ethernet.conf
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
