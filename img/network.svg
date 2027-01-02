@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Helvetica, Arial, sans-serif">
+  <title id="t">The Raspberry Pi between the WiFi and the cabled network</title>
+  <desc id="d">Phones, tablets and laptops reach the Raspberry Pi through the WiFi router. The radar and the NMEA 0183 gateway are on a separate cabled network, on a switch connected to the Raspberry Pi. A phone with the setup app configures the Raspberry Pi once over Bluetooth.</desc>
+  <rect width="1200" height="620" rx="16" fill="#f7fafc"/>
+
+  <!-- the two networks -->
+  <rect x="28" y="64" width="424" height="420" rx="14" fill="#e3f1fb" stroke="#4a9bd4" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="748" y="64" width="424" height="420" rx="14" fill="#fdf0dc" stroke="#d3902b" stroke-width="2" stroke-dasharray="8 6"/>
+  <g font-size="22" font-weight="700" text-anchor="middle">
+    <text x="240" y="46" fill="#1d6196">WiFi network</text>
+    <text x="960" y="46" fill="#8a560c">Cabled network</text>
+  </g>
+
+  <!-- connections -->
+  <g fill="none" stroke="#4a9bd4" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round">
+    <path d="M142 138 C200 138 210 262 262 262"/>
+    <path d="M152 274 H262"/>
+    <path d="M166 410 C210 410 210 286 262 286"/>
+    <path d="M422 274 H488"/>
+  </g>
+  <g fill="none" stroke="#d3902b" stroke-width="4" stroke-linejoin="round">
+    <path d="M712 274 H778"/>
+    <path d="M938 262 H968 V148 H1000"/>
+    <path d="M938 286 H968 V400 H1000"/>
+  </g>
+  <path d="M600 420 V508" stroke="#5b4fc7" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round"/>
+
+  <!-- phone, tablet, laptop -->
+  <g stroke="#1f3a4d" stroke-width="3" fill="#fff">
+    <rect x="88" y="96" width="48" height="84" rx="8"/>
+    <rect x="76" y="228" width="72" height="92" rx="8"/>
+    <rect x="68" y="372" width="88" height="58" rx="5"/>
+    <path d="M56 438 H168" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <g fill="#8fc4e8">
+    <rect x="94" y="106" width="36" height="60" rx="2"/>
+    <rect x="83" y="237" width="58" height="74" rx="2"/>
+    <rect x="74" y="378" width="76" height="46" rx="2"/>
+  </g>
+  <g font-size="16" fill="#1f3a4d" text-anchor="middle">
+    <text x="112" y="202">Phone</text>
+    <text x="112" y="342">Tablet</text>
+    <text x="112" y="464">Laptop</text>
+  </g>
+
+  <!-- WiFi router -->
+  <g stroke="#1f3a4d" stroke-width="3" stroke-linecap="round">
+    <path d="M288 236 V196 M396 236 V196"/>
+    <rect x="266" y="236" width="152" height="76" rx="10" fill="#fff"/>
+  </g>
+  <g fill="none" stroke="#4a9bd4" stroke-width="4" stroke-linecap="round">
+    <path d="M326 212 a22 22 0 0 1 32 0 M314 198 a40 40 0 0 1 56 0"/>
+  </g>
+  <text x="342" y="281" font-size="19" font-weight="600" fill="#1f3a4d" text-anchor="middle">WiFi router</text>
+  <g font-size="15" fill="#2c5878" text-anchor="middle">
+    <text x="342" y="402">KIP and Freeboard-SK</text>
+    <text x="342" y="424">in the browser, port 3000</text>
+  </g>
+
+  <!-- Raspberry Pi -->
+  <rect x="490" y="128" width="220" height="292" rx="14" fill="#fff" stroke="#b3123f" stroke-width="3"/>
+  <text x="600" y="166" font-size="21" font-weight="700" fill="#b3123f" text-anchor="middle">Raspberry Pi 4</text>
+  <g font-size="16" font-weight="600" text-anchor="middle" fill="#1f3a4d">
+    <rect x="510" y="186" width="180" height="42" rx="8" fill="#e8f5ec" stroke="#3b9460" stroke-width="1.5"/>
+    <text x="600" y="213">signalk-server-go</text>
+    <rect x="510" y="320" width="180" height="42" rx="8" fill="#e8f5ec" stroke="#3b9460" stroke-width="1.5"/>
+    <text x="600" y="347">mayara-server</text>
+    <rect x="510" y="370" width="180" height="36" rx="8" fill="#eef2f5" stroke="#8a9ba8" stroke-width="1.5"/>
+    <text x="600" y="393" font-weight="400">DHCP server</text>
+  </g>
+  <g font-size="16" font-weight="700">
+    <text x="504" y="280" fill="#1d6196">wlan0</text>
+    <text x="696" y="280" fill="#8a560c" text-anchor="end">eth0</text>
+  </g>
+  <text x="600" y="306" font-size="13" fill="#5b6b78" text-anchor="middle">no routing between them</text>
+
+  <!-- switch -->
+  <rect x="780" y="236" width="156" height="76" rx="10" fill="#fff" stroke="#1f3a4d" stroke-width="3"/>
+  <text x="858" y="268" font-size="18" font-weight="600" fill="#1f3a4d" text-anchor="middle">Ethernet switch</text>
+  <g fill="#d3902b">
+    <rect x="806" y="284" width="16" height="12" rx="2"/><rect x="828" y="284" width="16" height="12" rx="2"/><rect x="850" y="284" width="16" height="12" rx="2"/><rect x="872" y="284" width="16" height="12" rx="2"/><rect x="894" y="284" width="16" height="12" rx="2"/>
+  </g>
+
+  <!-- radar -->
+  <rect x="1000" y="92" width="150" height="120" rx="10" fill="#fff" stroke="#1f3a4d" stroke-width="3"/>
+  <g stroke="#1f3a4d" stroke-width="3" fill="#fff" stroke-linejoin="round">
+    <path d="M1058 170 L1064 146 H1086 L1092 170 Z"/>
+    <rect x="1031" y="122" width="88" height="20" rx="9" fill="#f3c98a"/>
+  </g>
+  <text x="1075" y="199" font-size="18" font-weight="600" fill="#1f3a4d" text-anchor="middle">Radar</text>
+
+  <!-- NMEA 0183 -->
+  <rect x="1000" y="340" width="150" height="120" rx="10" fill="#fff" stroke="#1f3a4d" stroke-width="3"/>
+  <g text-anchor="middle" fill="#1f3a4d">
+    <text x="1075" y="374" font-size="18" font-weight="600">NMEA 0183</text>
+    <text x="1075" y="396" font-size="15">UDP port 10110</text>
+    <text x="1075" y="424" font-size="14" fill="#5b6b78">GPS, AIS, wind,</text>
+    <text x="1075" y="443" font-size="14" fill="#5b6b78">depth, heading</text>
+  </g>
+
+  <!-- setup app -->
+  <rect x="470" y="510" width="260" height="84" rx="12" fill="#efedfb" stroke="#5b4fc7" stroke-width="2"/>
+  <rect x="488" y="524" width="32" height="56" rx="6" fill="#fff" stroke="#1f3a4d" stroke-width="3"/>
+  <rect x="493" y="532" width="22" height="38" rx="2" fill="#b9b2ef"/>
+  <text x="536" y="548" font-size="18" font-weight="600" fill="#1f3a4d">Setup app</text>
+  <text x="536" y="572" font-size="15" fill="#4a4196">once, over Bluetooth</text>
+</svg>
